@@ -76,6 +76,26 @@ function parseCards(): ParsedCard[] {
   return out;
 }
 
+/**
+ * All Cards (spoiler.phtml) is a plain table:
+ *   <tr><td><b>ID</b></td><td>Name</td><td>Species</td><td>rarity img</td><td>sm_ID.gif</td></tr>
+ */
+function parseSpoilerTable(): Record<string, string> {
+  const names: Record<string, string> = {};
+  const root = document.querySelector("td.content") ?? document.body;
+  for (const row of root.querySelectorAll<HTMLTableRowElement>("tr")) {
+    const cells = row.cells;
+    if (cells.length < 5) continue;
+    const id = parseInt((cells[0].textContent ?? "").trim(), 10);
+    const name = (cells[1].textContent ?? "").replace(/\s+/g, " ").trim();
+    // Make sure it's a card row: the picture cell links to showCard(ID).
+    const pic = cells[cells.length - 1].querySelector("a")?.getAttribute("href") ?? "";
+    if (!Number.isFinite(id) || !name || !new RegExp(`showCard\\s*\\(\\s*${id}\\s*\\)`).test(pic)) continue;
+    names[String(id)] = name;
+  }
+  return names;
+}
+
 /** Pagination links on the My Cards page mean we're only seeing part of the deck. */
 function isPaginated(): boolean {
   const root = document.querySelector("td.content") ?? document.body;
@@ -90,6 +110,14 @@ function isPaginated(): boolean {
 function syncPage(): void {
   if (syncedThisPage) return;
   if (!location.pathname.startsWith("/games/neodeck/")) return;
+
+  if (location.pathname === "/games/neodeck/spoiler.phtml") {
+    const names = parseSpoilerTable();
+    if (!Object.keys(names).length) return;
+    syncedThisPage = true;
+    chrome.runtime.sendMessage({ type: "NEODECK_LEARN_NAMES", payload: names });
+    return;
+  }
 
   const cards = parseCards();
   if (!cards.length) return;

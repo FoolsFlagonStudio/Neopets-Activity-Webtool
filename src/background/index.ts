@@ -11,6 +11,7 @@ import { SHOPS, getShopById } from "../data/shops";
 import type { ItemPriceEntry, RestockPriceStore, FetchStatus } from "../types/restock";
 import { RESTOCK_STORAGE_KEY, FETCH_STATUS_KEY } from "../types/restock";
 import { syncStampPage, resetStampStore, markStampOwned } from "./stampStore";
+import { syncNeoDeck, learnCardNames, markCardOwned } from "./neodeckStore";
 import {
   loadTrackerStore,
   recordTrackerEntry,
@@ -519,5 +520,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "STAMPS_RESET") {
     resetStampStore().then(() => sendResponse({ success: true }));
     return true;
+  }
+});
+
+// ---------------- NeoDeck ----------------
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const done = (p: Promise<unknown>) => {
+    p.then(
+      () => sendResponse({ success: true }),
+      () => sendResponse({ success: false })
+    );
+    return true;
+  };
+  switch (message?.type) {
+    case "NEODECK_SYNC":
+      return done(syncNeoDeck(message.payload));
+    case "NEODECK_LEARN_NAMES":
+      return done(learnCardNames(message.payload));
+    case "NEODECK_MARK_OWNED":
+      return done(markCardOwned(Number(message.payload?.id), message.payload?.name));
   }
 });

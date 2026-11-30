@@ -8,6 +8,7 @@ This extension:
 
 - Stores activity completion timestamps and counters locally using Chrome storage
 - Stores which stamp album slots you have filled, read from your own album pages when you view them
+- Stores which NeoDeck cards you hold (and how many), read from your own NeoDeck page when you view it
 - Stores reward tracker logs (e.g. NeoCola Machine NP and prizes) locally using Chrome storage; you can export or reset them at any time from the Trackers tab
 - Does **not** collect usernames, passwords, emails, or account identifiers
 - Does **not** transmit any data to external servers

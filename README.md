@@ -16,6 +16,9 @@ and notifies you when activities are available again.
 - Stamp album tracking: records your own album pages as you view them (nothing is
   loaded in the background), shows progress, missing stamps with Shop Wizard / Trading
   Post / Jellyneo links, and a checklist of pages still to sync
+- NeoDeck card tracking: syncs your NeoDeck cards page (with duplicate counts), shows all
+  366 cards by rarity with what you're missing, learns card names from the All Cards pages,
+  and catches the "found its way into your NeoDeck" random event
 - Album item badges on shops, user shops, auctions, Trading Post, Shop Wizard, inventory
   and SDB: "Need" (empty slot), "In album", or a link to sync that page
 - Does NOT automate gameplay or perform actions
@@ -34,3 +37,7 @@ Stamp album slot data for pages 1-48 comes from the
 [Stamp Album Helper](https://github.com/tvdh/neo_userscripts) userscript
 (EatWooloos / Hert123 and contributors), which is based on the
 [Jellyneo item database](https://items.jellyneo.net/).
+
+NeoDeck card ids, names and rarities come from the TCG Album Helper userscript
+([themagicteeth/newneo](https://github.com/themagicteeth/newneo)); missing names are learned
+from the site as you browse.

@@ -52,6 +52,8 @@ export interface StampAdded {
 
 /** Resolved info about an album item, used by the shop highlighter. */
 export interface AlbumItemInfo {
+  /** "card" = NeoDeck card (pageId 0, position = card id). Default stamp. */
+  kind?: "stamp" | "card";
   pageId: number;
   pageName: string;
   position: number;

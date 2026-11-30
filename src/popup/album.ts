@@ -9,6 +9,7 @@ import {
   normalizeName,
 } from "../data/stamps";
 import type { StampAlbumStore, SyncedPage } from "../types/stamps";
+import { initNeoDeckView } from "./neodeck";
 
 type Filter = "all" | "incomplete" | "unsynced";
 
@@ -364,7 +365,24 @@ function load(): void {
   });
 }
 
+const COLLECTION_KEY = "nat_album_collection";
+
+function initCollectionSwitch(): void {
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-collection]")];
+  const show = (which: string) => {
+    for (const b of buttons) b.classList.toggle("active", b.dataset.collection === which);
+    document.getElementById("stamps-view")?.toggleAttribute("hidden", which !== "stamps");
+    document.getElementById("neodeck-view")?.toggleAttribute("hidden", which !== "neodeck");
+    localStorage.setItem(COLLECTION_KEY, which);
+  };
+  for (const b of buttons) b.addEventListener("click", () => show(b.dataset.collection ?? "stamps"));
+  show(localStorage.getItem(COLLECTION_KEY) === "neodeck" ? "neodeck" : "stamps");
+}
+
 export function initAlbumPage(): void {
+  initCollectionSwitch();
+  initNeoDeckView();
+
   const searchEl = document.getElementById("album-search") as HTMLInputElement | null;
   const filterEl = document.getElementById("album-filter") as HTMLSelectElement | null;
 

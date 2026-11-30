@@ -794,3 +794,71 @@ button:disabled {
 .album-links a {
   text-decoration: none;
 }
+
+/* ================================
+   NeoDeck
+================================ */
+
+.collection-switch {
+  display: flex;
+  gap: 6px;
+}
+
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.deck-card {
+  position: relative;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  padding: 2px;
+  aspect-ratio: 3 / 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.deck-card img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.deck-card.missing {
+  border-style: dashed;
+  border-color: #c4b5fd;
+}
+
+.deck-card.missing img,
+.deck-card.unknown img {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+
+.deck-rarity {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.deck-count {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: #323741;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 5px;
+}

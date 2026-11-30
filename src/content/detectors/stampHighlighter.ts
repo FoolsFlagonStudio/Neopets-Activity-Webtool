@@ -54,9 +54,33 @@ let store: StampAlbumStore | undefined;
 let index: ReturnType<typeof buildAlbumIndex> | null = null;
 let deck: NeoDeckStore | undefined;
 let cardsByName = new Map<string, AlbumItemInfo>();
+/** Normalised names of every card in the deck (all known after a sync). */
+let ownedCardNames = new Set<string>();
+
+/** The Collectable Card Shop: everything sold there is a NeoDeck card. */
+function onCardShop(): boolean {
+  return (
+    location.pathname === "/objects.phtml" &&
+    new URLSearchParams(location.search).get("obj_type") === "8"
+  );
+}
+
+/**
+ * A card we can't identify by name (blank in the reference). We still know
+ * whether it's owned: every owned card's name is known from the deck sync.
+ */
+function unnamedCard(name: string): AlbumItemInfo {
+  return { kind: "card", pageId: 0, pageName: "NeoDeck", position: 0, name, img: "", rarity: null };
+}
 
 /** NeoDeck cards by name (reference + names learned from the site). */
 function buildCardIndex(): Map<string, AlbumItemInfo> {
+  ownedCardNames = new Set(
+    Object.keys(deck?.owned ?? {})
+      .map((id) => cardName(Number(id), deck))
+      .filter((n): n is string => !!n)
+      .map(normalizeName)
+  );
   const map = new Map<string, AlbumItemInfo>();
   for (const id of CARD_IDS) {
     const name = cardName(id, deck);
@@ -76,6 +100,10 @@ function lookupByName(name: string): AlbumItemInfo | undefined {
 
 function stateOf(info: AlbumItemInfo): ReturnType<typeof ownershipOf> {
   if (info.kind !== "card") return ownershipOf(info, store);
+  if (info.position === 0) {
+    if (ownedCardNames.has(normalizeName(info.name))) return "owned";
+    return deck && deck.syncedAt > 0 ? "missing" : "unsynced";
+  }
   if (deck?.owned[String(info.position)]) return "owned";
   return deck && deck.syncedAt > 0 ? "missing" : "unsynced";
 }
@@ -220,13 +248,14 @@ function buildCardBadge(info: AlbumItemInfo): HTMLElement {
     a.title = `NeoDeck card #${info.position}. Open your NeoDeck cards page once so the extension knows whether you have it.`;
     return a;
   }
+  const num = info.position ? ` #${info.position}` : "";
   const span = document.createElement("span");
   span.className = `nat-album-badge nat-album-${state === "missing" ? "need" : "have"}`;
-  span.textContent = state === "missing" ? `Need · NeoDeck #${info.position}` : "In NeoDeck";
+  span.textContent = state === "missing" ? `Need · NeoDeck${num}` : "In NeoDeck";
   span.title =
     state === "missing"
-      ? `Missing from your NeoDeck: card #${info.position}`
-      : `Already in your NeoDeck (card #${info.position})`;
+      ? `Missing from your NeoDeck${num ? `: card${num}` : ""}`
+      : `Already in your NeoDeck${num ? ` (card${num})` : ""}`;
   return span;
 }
 
@@ -283,7 +312,9 @@ function scan(): void {
   for (const el of root.querySelectorAll<HTMLElement>("[data-name]")) {
     if (el.hasAttribute(DONE_ATTR + "-seen") || skipped(el)) continue;
     el.setAttribute(DONE_ATTR + "-seen", "1");
-    const info = lookupByName(el.dataset.name ?? "");
+    const itemName = (el.dataset.name ?? "").trim();
+    const info =
+      lookupByName(itemName) ?? (onCardShop() && itemName ? unnamedCard(itemName) : undefined);
     if (!info) continue;
     outlineIfNeeded(info, el);
     if (!claim(el)) continue;

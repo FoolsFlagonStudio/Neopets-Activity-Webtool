@@ -89,8 +89,14 @@ function injectStyles(): void {
   style.id = "nat-restock-styles";
   style.textContent = `
     .shop-item.${HIT_CLASS} { position: relative; }
-    .shop-item.${HIT_CLASS} .item-img {
-      box-shadow: 0 0 0 3px #22c55e;
+    /* Green replaces the album's purple "Need" outline (the Need badge still shows). */
+    .shop-item.${HIT_CLASS} .nat-album-outline-need {
+      outline: none !important;
+    }
+    .shop-item.${HIT_CLASS} .item-img.item-img {
+      outline: 3px solid #22c55e !important;
+      outline-offset: 2px;
+      box-shadow: none;
       border-radius: 6px;
     }
     .shop-item.${HIT_CLASS}:hover::after {

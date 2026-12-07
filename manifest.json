@@ -47,7 +47,6 @@
   "host_permissions": [
     "https://www.neopets.com/*",
     "https://ncmall.neopets.com/*",
-    "http://ncmall.neopets.com/*",
-    "https://itemdb.com.br/*"
+    "http://ncmall.neopets.com/*"
   ]
 }

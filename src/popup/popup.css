@@ -256,34 +256,49 @@ button:disabled {
   content: "▼ ";
 }
 
-.shop-row {
+.rs-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 4px;
+  padding: 3px 4px 3px 8px;
+  border-left: 3px solid transparent;
   border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.1s ease;
 }
 
-.shop-row:hover {
-  background: rgba(0, 0, 0, 0.04);
-}
+.rs-row:hover { background: rgba(0, 0, 0, 0.04); }
+.rs-fresh { border-left-color: #22c55e; }
+.rs-stale { border-left-color: #f59e0b; }
 
-.shop-row input[type="checkbox"] {
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.shop-name {
+.rs-name {
   flex: 1;
+  color: inherit;
+  text-decoration: none;
 }
 
-.shop-ts {
+.rs-name:hover { text-decoration: underline; }
+
+.rs-status {
   font-size: 0.7rem;
   white-space: nowrap;
   color: #9ca3af;
 }
+
+.rs-fresh .rs-status { color: #15803d; font-weight: 600; }
+.rs-stale .rs-status { color: #b45309; }
+
+.rs-go {
+  font-size: 0.7rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.rs-ring-demo {
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #22c55e;
+}
+
+.rs-credit { font-size: 0.7rem; }
 
 .btn-xs {
   padding: 2px 7px;

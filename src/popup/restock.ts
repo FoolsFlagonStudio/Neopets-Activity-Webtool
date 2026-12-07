@@ -1,43 +1,17 @@
-import { SHOPS, groupedShops } from "../data/shops";
-import type { FetchStatus, RestockPriceStore } from "../types/restock";
-import { RESTOCK_STORAGE_KEY, FETCH_STATUS_KEY } from "../types/restock";
+import { groupedShops } from "../data/shops";
+import { RESTOCK_LIST_FRESH_MS, RESTOCK_LIST_KEY } from "../types/restock";
+import type { RestockList, RestockListStore } from "../types/restock";
+import type { ShopDefinition } from "../types/restock";
 
-const SELECTED_SHOPS_KEY = "restockSelectedShops";
-
-// ── Persistence ───────────────────────────────────────────────────────────────
-
-function loadSelectedShops(): Set<string> {
-  try {
-    const raw = localStorage.getItem(SELECTED_SHOPS_KEY);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : SHOPS.map((s) => s.id));
-  } catch {
-    return new Set(SHOPS.map((s) => s.id));
-  }
+function loadStore(): Promise<RestockListStore> {
+  return new Promise((resolve) =>
+    chrome.storage.local.get([RESTOCK_LIST_KEY], (r) =>
+      resolve((r[RESTOCK_LIST_KEY] as RestockListStore) ?? {})
+    )
+  );
 }
 
-function saveSelectedShops(ids: Set<string>): void {
-  localStorage.setItem(SELECTED_SHOPS_KEY, JSON.stringify([...ids]));
-}
-
-function loadPriceStore(): Promise<RestockPriceStore> {
-  return new Promise((resolve) => {
-    chrome.storage.local.get([RESTOCK_STORAGE_KEY], (result) => {
-      resolve((result[RESTOCK_STORAGE_KEY] as RestockPriceStore) ?? {});
-    });
-  });
-}
-
-function loadFetchStatus(): Promise<FetchStatus | null> {
-  return new Promise((resolve) => {
-    chrome.storage.local.get([FETCH_STATUS_KEY], (result) => {
-      resolve((result[FETCH_STATUS_KEY] as FetchStatus) ?? null);
-    });
-  });
-}
-
-// ── Formatting ────────────────────────────────────────────────────────────────
-
-function formatRelativeTime(ms: number): string {
+function ago(ms: number): string {
   const minutes = Math.floor((Date.now() - ms) / 60_000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
@@ -46,151 +20,106 @@ function formatRelativeTime(ms: number): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-// ── Render ────────────────────────────────────────────────────────────────────
+interface ListState {
+  kind: "none" | "fresh" | "stale";
+  freshCount: number;
+  newest: number;
+}
 
-function renderShopSelector(
-  selected: Set<string>,
-  priceStore: RestockPriceStore
-): void {
-  const container = document.getElementById("shop-selector");
+function stateOf(list: RestockList | undefined): ListState {
+  const sections = Object.values(list?.sections ?? {});
+  if (!sections.length) return { kind: "none", freshCount: 0, newest: 0 };
+  const now = Date.now();
+  let freshCount = 0;
+  let newest = 0;
+  for (const s of sections) {
+    newest = Math.max(newest, s.updatedAt);
+    if (now - s.updatedAt <= RESTOCK_LIST_FRESH_MS) freshCount += s.names.length;
+  }
+  return { kind: freshCount ? "fresh" : "stale", freshCount, newest };
+}
+
+function shopRow(shop: ShopDefinition, list: RestockList | undefined): HTMLElement {
+  const st = stateOf(list);
+  const row = document.createElement("div");
+  row.className = `rs-row rs-${st.kind}`;
+
+  const name = document.createElement("a");
+  name.className = "rs-name";
+  name.href = `https://itemdb.com.br/restock/${shop.itemdbSlug}`;
+  name.target = "_blank";
+  name.rel = "noopener";
+  name.textContent = shop.name;
+  name.title = "Open this shop's list on itemdb";
+
+  const status = document.createElement("span");
+  status.className = "rs-status";
+  if (st.kind === "fresh") {
+    status.textContent = `${st.freshCount} item${st.freshCount === 1 ? "" : "s"} · ${ago(st.newest)}`;
+  } else if (st.kind === "stale") {
+    status.textContent = `stale · ${ago(st.newest)}`;
+    status.title = "Open it on itemdb to refresh";
+  } else {
+    status.textContent = "no list";
+  }
+
+  const shopLink = document.createElement("a");
+  shopLink.className = "rs-go";
+  shopLink.href = `https://www.neopets.com/objects.phtml?type=shop&obj_type=${shop.neopetsTypeId}`;
+  shopLink.target = "_blank";
+  shopLink.rel = "noopener";
+  shopLink.textContent = "Shop ↗";
+  shopLink.title = "Open the Neopets shop";
+
+  row.append(name, status, shopLink);
+  return row;
+}
+
+function render(store: RestockListStore): void {
+  const container = document.getElementById("restock-shops");
+  const summary = document.getElementById("restock-summary");
   if (!container) return;
-
   container.innerHTML = "";
-  const groups = groupedShops();
 
-  for (const [category, shops] of Object.entries(groups)) {
+  let fresh = 0;
+  let stale = 0;
+
+  for (const [category, shops] of Object.entries(groupedShops())) {
     const details = document.createElement("details");
-    details.open = true;
     details.className = "mb-2 shop-group";
+    const head = document.createElement("summary");
+    head.textContent = category;
+    details.appendChild(head);
 
-    const summary = document.createElement("summary");
-    summary.className = "shop-group-summary";
-    summary.textContent = category;
-    details.appendChild(summary);
-
-    const list = document.createElement("div");
-    list.className = "ps-2 pt-1";
-
+    let anyListed = false;
     for (const shop of shops) {
-      const cache = priceStore[shop.id];
-      const lastFetched = cache ? formatRelativeTime(cache.fetchedAt) : null;
-
-      const row = document.createElement("label");
-      row.className = "shop-row d-flex align-items-center gap-2";
-
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.value = shop.id;
-      checkbox.checked = selected.has(shop.id);
-      checkbox.addEventListener("change", () => {
-        if (checkbox.checked) {
-          selected.add(shop.id);
-        } else {
-          selected.delete(shop.id);
-        }
-        saveSelectedShops(selected);
-      });
-
-      const nameSpan = document.createElement("span");
-      nameSpan.className = "shop-name flex-grow-1";
-      nameSpan.textContent = shop.name;
-
-      row.appendChild(checkbox);
-      row.appendChild(nameSpan);
-
-      if (lastFetched) {
-        const ts = document.createElement("span");
-        ts.className = "shop-ts text-muted";
-        ts.textContent = lastFetched;
-        row.appendChild(ts);
-      }
-
-      list.appendChild(row);
+      const list = store[shop.itemdbSlug];
+      const k = stateOf(list).kind;
+      if (k === "fresh") fresh++;
+      if (k === "stale") stale++;
+      if (k !== "none") anyListed = true;
+      details.appendChild(shopRow(shop, list));
     }
-
-    details.appendChild(list);
+    details.open = anyListed; // expand categories you actually use
     container.appendChild(details);
   }
-}
 
-function setFetchStatusText(text: string): void {
-  const el = document.getElementById("fetch-status");
-  if (el) el.textContent = text;
-}
-
-function setRefreshButtonState(active: boolean): void {
-  const btn = document.getElementById("refresh-prices-btn") as HTMLButtonElement | null;
-  if (!btn) return;
-  btn.disabled = active;
-  btn.textContent = active ? "Fetching…" : "Refresh Prices";
-}
-
-async function syncUiWithStatus(): Promise<void> {
-  const status = await loadFetchStatus();
-  if (!status || !status.active) {
-    setRefreshButtonState(false);
-    if (status && status.total > 0 && !status.active) {
-      setFetchStatusText(`Updated ${status.total} shop${status.total !== 1 ? "s" : ""}`);
-    } else {
-      setFetchStatusText("");
-    }
-    return;
+  if (summary) {
+    summary.textContent =
+      fresh || stale
+        ? `${fresh} shop${fresh === 1 ? "" : "s"} highlighting` +
+          (stale ? ` · ${stale} stale (open on itemdb to refresh)` : "")
+        : "No lists yet. Pick a shop below to open it on itemdb.";
   }
-
-  setRefreshButtonState(true);
-  setFetchStatusText(
-    `Fetching ${status.current ?? "…"} (${status.done + 1} / ${status.total})`
-  );
 }
 
-// ── Init ──────────────────────────────────────────────────────────────────────
+let listening = false;
 
 export async function initRestockPage(): Promise<void> {
-  const selected = loadSelectedShops();
-  const priceStore = await loadPriceStore();
-
-  renderShopSelector(selected, priceStore);
-  await syncUiWithStatus();
-
-  // Select-all / select-none
-  document.getElementById("select-all-btn")?.addEventListener("click", () => {
-    SHOPS.forEach((s) => selected.add(s.id));
-    saveSelectedShops(selected);
-    renderShopSelector(selected, priceStore);
-  });
-
-  document.getElementById("select-none-btn")?.addEventListener("click", () => {
-    selected.clear();
-    saveSelectedShops(selected);
-    renderShopSelector(selected, priceStore);
-  });
-
-  // Refresh button
-  document.getElementById("refresh-prices-btn")?.addEventListener("click", () => {
-    const ids = [...selected];
-    if (ids.length === 0) {
-      setFetchStatusText("No shops selected.");
-      return;
-    }
-
-    setRefreshButtonState(true);
-    setFetchStatusText("Starting…");
-
-    chrome.runtime.sendMessage({ type: "FETCH_RESTOCK_PRICES", shopIds: ids });
-  });
-
-  // React to storage changes so the popup updates while a fetch is running
+  render(await loadStore());
+  if (listening) return;
+  listening = true;
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local") return;
-
-    if (changes[FETCH_STATUS_KEY]) {
-      syncUiWithStatus();
-    }
-
-    if (changes[RESTOCK_STORAGE_KEY]) {
-      loadPriceStore().then((store) => {
-        renderShopSelector(selected, store);
-      });
-    }
+    if (area === "local" && changes[RESTOCK_LIST_KEY]) loadStore().then(render);
   });
 }

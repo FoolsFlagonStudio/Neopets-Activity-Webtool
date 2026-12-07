@@ -21,6 +21,10 @@ and notifies you when activities are available again.
   and catches the "found its way into your NeoDeck" random event
 - Album item badges on shops, user shops, auctions, Trading Post, Shop Wizard, inventory
   and SDB: "Need" (empty slot), "In album", or a link to sync that page
+- Restock highlights: when you open a shop's restock page on [itemdb](https://itemdb.com.br/restock),
+  the item names on its "best items to buy" list are saved (names only, no prices). In that
+  Neopets shop, those items get a green ring with a tooltip. Lists older than 24h stop
+  highlighting until you open the itemdb page again. Nothing is fetched in the background.
 - Does NOT automate gameplay or perform actions
 
 ## Disclaimer
@@ -41,3 +45,5 @@ Stamp album slot data for pages 1-48 comes from the
 NeoDeck card ids, names and rarities come from the TCG Album Helper userscript
 ([themagicteeth/newneo](https://github.com/themagicteeth/newneo)); missing names are learned
 from the site as you browse.
+
+Restock lists come from [itemdb.com.br](https://itemdb.com.br/), read from pages you open yourself.

@@ -131,6 +131,10 @@ No layer performs responsibilities outside its scope.
   (e.g. the NeoCola Machine and Alien Aisha Vending Machine forms), only for fields still on their
   empty default, and only when enabled in the popup
 - It never submits, clicks, or changes a value the user already chose
+- Shop Stock price fill: on the user's own Shop Stock page, a "Fill prices" button copies
+  prices from Jellyneo price checker results the user opened into the price boxes. It runs only
+  when the user clicks it, keeps prices they already set unless they tick "Replace prices already
+  set", and never submits: the user reviews and presses the site's Update button
 
 **Output Format**
 ```ts

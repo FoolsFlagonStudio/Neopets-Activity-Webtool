@@ -8,6 +8,7 @@ import {
 import { computeAvailability } from "./availabilityEngine.js";
 import { startScheduler, checkTrainingAndNotify } from "./scheduler";
 import { updateRestockSections } from "./restockListStore";
+import { saveJnPrices } from "./jnPriceStore";
 import { syncStampPage, resetStampStore, markStampOwned } from "./stampStore";
 import { syncNeoDeck, learnCardNames, markCardOwned } from "./neodeckStore";
 import {
@@ -320,6 +321,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "RESTOCK_LIST_UPDATE") return;
   updateRestockSections(message.payload).then(
+    () => sendResponse({ success: true }),
+    () => sendResponse({ success: false })
+  );
+  return true;
+});
+
+// ---------------- Jellyneo price checker results ----------------
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "JN_PRICES") return;
+  saveJnPrices(message.rows).then(
     () => sendResponse({ success: true }),
     () => sendResponse({ success: false })
   );

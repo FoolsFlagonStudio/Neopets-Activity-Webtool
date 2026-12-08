@@ -25,6 +25,7 @@ const ctx = await esbuild.context({
     background: "./src/background/index.ts",
     content: "./src/content/index.ts",
     itemdb_content: "./src/content/itemdb.ts",
+    jellyneo_content: "./src/content/jellyneo.ts",
     nav: "./src/popup/nav.ts",
     activities: "./src/popup/activities.ts",
     info: "./src/popup/info.ts",

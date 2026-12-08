@@ -25,6 +25,10 @@ and notifies you when activities are available again.
   the item names on its "best items to buy" list are saved (names only, no prices). In that
   Neopets shop, those items get a green ring with a tooltip. Lists older than 24h stop
   highlighting until you open the itemdb page again. Nothing is fetched in the background.
+- Shop Stock price fill: run a page of your shop through Jellyneo's
+  [Shop Stock Price Checker](https://items.jellyneo.net/tools/shop-stock-price-checker/); the results
+  are saved. On that Shop Stock page, click "Fill prices" to put Jellyneo's prices in the price boxes,
+  then check them and press Update yourself. Prices older than 7 days aren't used.
 - Does NOT automate gameplay or perform actions
 
 ## Disclaimer
@@ -46,4 +50,5 @@ NeoDeck card ids, names and rarities come from the TCG Album Helper userscript
 ([themagicteeth/newneo](https://github.com/themagicteeth/newneo)); missing names are learned
 from the site as you browse.
 
-Restock lists come from [itemdb.com.br](https://itemdb.com.br/), read from pages you open yourself.
+Restock lists come from [itemdb.com.br](https://itemdb.com.br/), and shop prices from
+[Jellyneo](https://items.jellyneo.net/), read from pages you open yourself.

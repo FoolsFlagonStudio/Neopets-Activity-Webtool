@@ -9,6 +9,7 @@ import { detectVending } from "./detectors/vendingDetector";
 import { detectStampAlbum } from "./detectors/stampAlbumDetector";
 import { applyStampHighlights } from "./detectors/stampHighlighter";
 import { detectNeoDeck } from "./detectors/neodeckDetector";
+import { applyShopStockPricer } from "./detectors/shopStockPricer";
 
 // Initial overlay passes — each exits immediately if not on the right page.
 applyShopOverlay();
@@ -26,6 +27,7 @@ function runDetectors(): void {
   detectStampAlbum();
   detectNeoDeck();
   applyStampHighlights();
+  applyShopStockPricer();
 }
 
 runDetectors();

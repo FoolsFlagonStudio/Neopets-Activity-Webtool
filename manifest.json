@@ -23,6 +23,11 @@
       "matches": ["https://itemdb.com.br/restock/*"],
       "js": ["dist/itemdb_content.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://items.jellyneo.net/tools/price-results/*"],
+      "js": ["dist/jellyneo_content.js"],
+      "run_at": "document_idle"
     }
   ],
   "icons": {
